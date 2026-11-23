@@ -140,7 +140,7 @@ export default function InventoryScreen() {
         </div>
         <div className="system-pill" title="Les dades es guarden al navegador mitjançant localStorage">
           <span className="live-dot"></span>
-          Desat a localStorage
+          Dades desades en local (localStorage)
         </div>
       </header>
 

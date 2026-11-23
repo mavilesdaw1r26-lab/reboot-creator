@@ -573,6 +573,86 @@
   background: currentColor;
 }
 
+/* Status Dropdown in Table */
+.status-dropdown-wrapper {
+  display: inline-block;
+}
+
+.status-dropdown-container {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  border-radius: 9999px;
+  padding: 5px 28px 5px 10px;
+  border: 1px solid transparent;
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.status-dropdown-container:focus-within {
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.2);
+}
+
+.status-wrapper-warning {
+  background: var(--status-warning-bg);
+  color: var(--status-warning-text);
+  border-color: var(--status-warning-border);
+}
+
+.status-wrapper-success {
+  background: var(--status-success-bg);
+  color: var(--status-success-text);
+  border-color: var(--status-success-border);
+}
+
+.status-wrapper-diagnosis {
+  background: var(--status-diagnosis-bg);
+  color: var(--status-diagnosis-text);
+  border-color: var(--status-diagnosis-border);
+}
+
+.status-select-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  display: inline-block;
+  margin-right: 6px;
+  flex-shrink: 0;
+}
+
+.status-dropdown-select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background: transparent;
+  border: none;
+  color: inherit;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  cursor: pointer;
+  padding: 0;
+  margin: 0;
+  outline: none;
+}
+
+.status-dropdown-select option {
+  background-color: var(--bg-surface);
+  color: var(--text-main);
+  font-weight: 500;
+}
+
+.dropdown-chevron {
+  position: absolute;
+  right: 8px;
+  width: 14px;
+  height: 14px;
+  color: currentColor;
+  pointer-events: none;
+  opacity: 0.85;
+}
+
 /* Empty State */
 .empty-state {
   text-align: center;

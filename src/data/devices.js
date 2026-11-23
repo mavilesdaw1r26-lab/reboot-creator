@@ -10,6 +10,14 @@ export const DEVICE_TYPES = [
   'Disc extern',
 ];
 
+export const STATUS_OPTIONS = [
+  'En prova',
+  'Apte',
+  'Diagnosi',
+];
+
+export const STORAGE_KEY = 'reboot_creator_devices';
+
 export const STATUS_META = {
   'En prova': {
     variant: 'warning',

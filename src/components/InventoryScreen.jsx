@@ -1,6 +1,11 @@
-import { useState, useMemo } from 'react';
-import { INITIAL_DEVICES, generateNextId } from '../data/devices';
-import StatusBadge from './StatusBadge';
+import { useState, useMemo, useEffect } from 'react';
+import {
+  INITIAL_DEVICES,
+  STATUS_OPTIONS,
+  STATUS_META,
+  STORAGE_KEY,
+  generateNextId,
+} from '../data/devices';
 import RegisterDeviceForm from './RegisterDeviceForm';
 
 function DeviceIcon({ type }) {
@@ -55,12 +60,36 @@ function DeviceIcon({ type }) {
 }
 
 export default function InventoryScreen() {
-  const [devices, setDevices] = useState(INITIAL_DEVICES);
+  const [devices, setDevices] = useState(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed;
+        }
+      }
+    } catch (error) {
+      console.error('Error al carregar de localStorage:', error);
+    }
+    return INITIAL_DEVICES;
+  });
+
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
 
+  // Desa la llista a localStorage quan canvia
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(devices));
+    } catch (error) {
+      console.error('Error al desar a localStorage:', error);
+    }
+  }, [devices]);
+
   const nextId = useMemo(() => generateNextId(devices), [devices]);
 
+  // Recompte de dispositius per cada estat
   const stats = useMemo(() => {
     return {
       total: devices.length,
@@ -85,6 +114,14 @@ export default function InventoryScreen() {
     setDevices((prevDevices) => [...prevDevices, newDevice]);
   };
 
+  const handleStatusChange = (id, newStatus) => {
+    setDevices((prevDevices) =>
+      prevDevices.map((device) =>
+        device.id === id ? { ...device, status: newStatus } : device
+      )
+    );
+  };
+
   const resetFilters = () => {
     setSearchTerm('');
     setStatusFilter('all');
@@ -101,14 +138,14 @@ export default function InventoryScreen() {
             <p className="header-subtitle">Inventari de dispositius</p>
           </div>
         </div>
-        <div className="system-pill" title="Aplicació autònoma sense base de dades">
+        <div className="system-pill" title="Les dades es guarden al navegador mitjançant localStorage">
           <span className="live-dot"></span>
-          Dades locals en memòria
+          Desat a localStorage
         </div>
       </header>
 
-      {/* Targetes de resum / Mètriques */}
-      <section className="metrics-grid" aria-label="Mètriques de l'inventari">
+      {/* Targetes de resum superior amb el recompte de cada estat */}
+      <section className="metrics-grid" aria-label="Recompte de dispositius per estat">
         <div className="metric-card">
           <span className="metric-label">Total equips</span>
           <span className="metric-value">{stats.total}</span>
@@ -117,17 +154,17 @@ export default function InventoryScreen() {
         <div className="metric-card metric-warning">
           <span className="metric-label">En prova</span>
           <span className="metric-value">{stats.enProva}</span>
-          <span className="metric-hint">Validació en curs</span>
+          <span className="metric-hint">Equips en fase de validació</span>
         </div>
         <div className="metric-card metric-success">
           <span className="metric-label">Apte</span>
           <span className="metric-value">{stats.apte}</span>
-          <span className="metric-hint">A punt per utilitzar</span>
+          <span className="metric-hint">Equips validats i a punt</span>
         </div>
         <div className="metric-card metric-diagnosis">
           <span className="metric-label">Diagnosi</span>
           <span className="metric-value">{stats.diagnosi}</span>
-          <span className="metric-hint">Pendent de valoració</span>
+          <span className="metric-hint">Equips pendents de revisió</span>
         </div>
       </section>
 
@@ -172,7 +209,7 @@ export default function InventoryScreen() {
 
           <div className="filter-group">
             <label htmlFor="status-select" className="filter-label">
-              Estat:
+              Filtra per estat:
             </label>
             <select
               id="status-select"
@@ -181,41 +218,82 @@ export default function InventoryScreen() {
               onChange={(e) => setStatusFilter(e.target.value)}
             >
               <option value="all">Tots els estats</option>
-              <option value="En prova">En prova</option>
-              <option value="Apte">Apte</option>
-              <option value="Diagnosi">Diagnosi</option>
+              {STATUS_OPTIONS.map((status) => (
+                <option key={status} value={status}>
+                  {status}
+                </option>
+              ))}
             </select>
           </div>
         </div>
 
-        {/* Taula de llistat de dispositius */}
+        {/* Taula de llistat de dispositius amb selector desplegable d'estat */}
         <div className="table-responsive">
           <table className="devices-table">
             <thead>
               <tr>
                 <th scope="col" className="col-id">Identificador (ID)</th>
                 <th scope="col" className="col-type">Tipus</th>
-                <th scope="col" className="col-status">Estat</th>
+                <th scope="col" className="col-status">Estat (Desplegable)</th>
               </tr>
             </thead>
             <tbody>
               {filteredDevices.length > 0 ? (
-                filteredDevices.map((device) => (
-                  <tr key={device.id} className="device-row">
-                    <td className="col-id">
-                      <span className="device-id">{device.id}</span>
-                    </td>
-                    <td className="col-type">
-                      <div className="device-type-cell">
-                        <DeviceIcon type={device.type} />
-                        <span>{device.type}</span>
-                      </div>
-                    </td>
-                    <td className="col-status">
-                      <StatusBadge status={device.status} />
-                    </td>
-                  </tr>
-                ))
+                filteredDevices.map((device) => {
+                  const statusMeta = STATUS_META[device.status] || { variant: 'default' };
+                  return (
+                    <tr key={device.id} className="device-row">
+                      <td className="col-id">
+                        <span className="device-id">{device.id}</span>
+                      </td>
+                      <td className="col-type">
+                        <div className="device-type-cell">
+                          <DeviceIcon type={device.type} />
+                          <span>{device.type}</span>
+                        </div>
+                      </td>
+                      <td className="col-status">
+                        <div className="status-dropdown-wrapper">
+                          <label
+                            htmlFor={`device-status-${device.id}`}
+                            className="sr-only"
+                          >
+                            Canvia l'estat del dispositiu {device.id}
+                          </label>
+                          <div className={`status-dropdown-container status-wrapper-${statusMeta.variant}`}>
+                            <span className="status-select-dot" aria-hidden="true"></span>
+                            <select
+                              id={`device-status-${device.id}`}
+                              className="status-dropdown-select"
+                              value={device.status}
+                              onChange={(e) => handleStatusChange(device.id, e.target.value)}
+                              aria-label={`Canvia l'estat del dispositiu ${device.id}`}
+                            >
+                              {STATUS_OPTIONS.map((opt) => (
+                                <option key={opt} value={opt}>
+                                  {opt}
+                                </option>
+                              ))}
+                            </select>
+                            <svg
+                              className="dropdown-chevron"
+                              xmlns="http://www.w3.org/2000/svg"
+                              viewBox="0 0 20 20"
+                              fill="currentColor"
+                              aria-hidden="true"
+                            >
+                              <path
+                                fillRule="evenodd"
+                                d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
+                                clipRule="evenodd"
+                              />
+                            </svg>
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
               ) : (
                 <tr>
                   <td colSpan={3} className="empty-state">
@@ -244,14 +322,14 @@ export default function InventoryScreen() {
             <strong>{devices.length}</strong> dispositius
           </span>
           <span className="table-footer-note">
-            Inventari actualitzat automàticament
+            Canvis desats immediatament a localStorage
           </span>
         </footer>
       </main>
 
       {/* Peu de pàgina global */}
       <footer className="app-footer">
-        <p>REBOOT Creator &bull; Pantalla d'inventari &bull; Sense backend ni base de dades</p>
+        <p>REBOOT Creator &bull; Pantalla d'inventari &bull; Dades persistides a localStorage</p>
       </footer>
     </div>
   );

@@ -1,11 +1,65 @@
 import { useState, useMemo } from 'react';
-import { INITIAL_DEVICES } from '../data/devices';
+import { INITIAL_DEVICES, generateNextId } from '../data/devices';
 import StatusBadge from './StatusBadge';
+import RegisterDeviceForm from './RegisterDeviceForm';
+
+function DeviceIcon({ type }) {
+  if (type === 'Mòbil') {
+    return (
+      <svg
+        className="device-icon"
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 20 20"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <path
+          fillRule="evenodd"
+          d="M5 2a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V4a2 2 0 00-2-2H5zm5 14a1 1 0 100-2 1 1 0 000 2z"
+          clipRule="evenodd"
+        />
+      </svg>
+    );
+  }
+
+  if (type === 'Disc extern') {
+    return (
+      <svg
+        className="device-icon"
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 20 20"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <path d="M2 5a2 2 0 012-2h12a2 2 0 012 2v3a2 2 0 01-2 2H4a2 2 0 01-2-2V5zm0 7a2 2 0 012-2h12a2 2 0 012 2v3a2 2 0 01-2 2H4a2 2 0 01-2-2v-3z" />
+      </svg>
+    );
+  }
+
+  // Per defecte: Portàtil
+  return (
+    <svg
+      className="device-icon"
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 20 20"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <path
+        fillRule="evenodd"
+        d="M2 4.25A2.25 2.25 0 014.25 2h11.5A2.25 2.25 0 0118 4.25v8.5A2.25 2.25 0 0115.75 15h-3.19l.94 2.155a.75.75 0 01-1.38.6l-.803-1.84h-2.634l-.803 1.84a.75.75 0 01-1.38-.6L7.44 15H4.25A2.25 2.25 0 012 12.75v-8.5zm2.25-.75a.75.75 0 00-.75.75v8.5c0 .414.336.75.75.75h11.5a.75.75 0 00.75-.75v-8.5a.75.75 0 00-.75-.75H4.25z"
+        clipRule="evenodd"
+      />
+    </svg>
+  );
+}
 
 export default function InventoryScreen() {
-  const [devices] = useState(INITIAL_DEVICES);
+  const [devices, setDevices] = useState(INITIAL_DEVICES);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+
+  const nextId = useMemo(() => generateNextId(devices), [devices]);
 
   const stats = useMemo(() => {
     return {
@@ -26,6 +80,10 @@ export default function InventoryScreen() {
       return matchesSearch && matchesStatus;
     });
   }, [devices, searchTerm, statusFilter]);
+
+  const handleRegisterDevice = (newDevice) => {
+    setDevices((prevDevices) => [...prevDevices, newDevice]);
+  };
 
   const resetFilters = () => {
     setSearchTerm('');
@@ -72,6 +130,12 @@ export default function InventoryScreen() {
           <span className="metric-hint">Pendent de valoració</span>
         </div>
       </section>
+
+      {/* Formulari per registrar un nou dispositiu */}
+      <RegisterDeviceForm
+        nextId={nextId}
+        onRegisterDevice={handleRegisterDevice}
+      />
 
       {/* Panell principal de la taula */}
       <main className="inventory-card">
@@ -143,19 +207,7 @@ export default function InventoryScreen() {
                     </td>
                     <td className="col-type">
                       <div className="device-type-cell">
-                        <svg
-                          className="device-icon"
-                          xmlns="http://www.w3.org/2000/svg"
-                          viewBox="0 0 20 20"
-                          fill="currentColor"
-                          aria-hidden="true"
-                        >
-                          <path
-                            fillRule="evenodd"
-                            d="M2 4.25A2.25 2.25 0 014.25 2h11.5A2.25 2.25 0 0118 4.25v8.5A2.25 2.25 0 0115.75 15h-3.19l.94 2.155a.75.75 0 01-1.38.6l-.803-1.84h-2.634l-.803 1.84a.75.75 0 01-1.38-.6L7.44 15H4.25A2.25 2.25 0 012 12.75v-8.5zm2.25-.75a.75.75 0 00-.75.75v8.5c0 .414.336.75.75.75h11.5a.75.75 0 00.75-.75v-8.5a.75.75 0 00-.75-.75H4.25z"
-                            clipRule="evenodd"
-                          />
-                        </svg>
+                        <DeviceIcon type={device.type} />
                         <span>{device.type}</span>
                       </div>
                     </td>

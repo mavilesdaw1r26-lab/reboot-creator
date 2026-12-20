@@ -1,0 +1,42 @@
+[
+  {
+    "bench": "REBOOT-BP1",
+    "test": 1,
+    "deviceId": "T-01",
+    "tempC": [34.8, 35.0, 35.1, 35.0, 34.9],
+    "maxTempC": 35.1,
+    "batteryPct": 90,
+    "result": "Apte",
+    "reasons": []
+  },
+  {
+    "bench": "REBOOT-BP1",
+    "test": 2,
+    "deviceId": "T-02",
+    "tempC": [40.2, 48.5, 56.8, 64.1, 70.3],
+    "maxTempC": 70.3,
+    "batteryPct": 90,
+    "result": "Diagnosi",
+    "reasons": ["Temperatura alta"]
+  },
+  {
+    "bench": "REBOOT-BP1",
+    "test": 3,
+    "deviceId": "T-03",
+    "tempC": [34.9, 35.0, 35.2, 35.1, 35.0],
+    "maxTempC": 35.2,
+    "batteryPct": 65,
+    "result": "Diagnosi",
+    "reasons": ["Bateria baixa"]
+  },
+  {
+    "bench": "REBOOT-BP1",
+    "test": 4,
+    "deviceId": "T-04",
+    "tempC": [45.0, 50.0, 55.0, 58.5, 60.0],
+    "maxTempC": 60.0,
+    "batteryPct": 80,
+    "result": "Apte",
+    "reasons": []
+  }
+]

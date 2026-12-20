@@ -6,7 +6,10 @@ import {
   STORAGE_KEY,
   generateNextId,
 } from '../data/devices';
+import provesData from '../data/proves.json';
 import RegisterDeviceForm from './RegisterDeviceForm';
+import DeviceLifeSheet from './DeviceLifeSheet';
+import StatusBadge from './StatusBadge';
 
 function DeviceIcon({ type }) {
   if (type === 'Mòbil') {
@@ -77,6 +80,7 @@ export default function InventoryScreen() {
 
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [selectedDeviceId, setSelectedDeviceId] = useState(null);
 
   // Desa la llista a localStorage quan canvia
   useEffect(() => {
@@ -110,6 +114,11 @@ export default function InventoryScreen() {
     });
   }, [devices, searchTerm, statusFilter]);
 
+  const unmatchedTests = useMemo(() => {
+    const deviceIds = new Set(devices.map((device) => device.id));
+    return provesData.filter((entry) => !deviceIds.has(entry.deviceId));
+  }, [devices]);
+
   const handleRegisterDevice = (newDevice) => {
     setDevices((prevDevices) => [...prevDevices, newDevice]);
   };
@@ -126,6 +135,24 @@ export default function InventoryScreen() {
     setSearchTerm('');
     setStatusFilter('all');
   };
+
+  const selectedDevice = selectedDeviceId
+    ? devices.find((device) => device.id === selectedDeviceId)
+    : null;
+
+  if (selectedDevice) {
+    const deviceTests = provesData.filter(
+      (entry) => entry.deviceId === selectedDevice.id
+    );
+    return (
+      <DeviceLifeSheet
+        device={selectedDevice}
+        tests={deviceTests}
+        onBack={() => setSelectedDeviceId(null)}
+        onApplyResult={(result) => handleStatusChange(selectedDevice.id, result)}
+      />
+    );
+  }
 
   return (
     <div className="inventory-container">
@@ -235,6 +262,7 @@ export default function InventoryScreen() {
                 <th scope="col" className="col-id">Identificador (ID)</th>
                 <th scope="col" className="col-type">Tipus</th>
                 <th scope="col" className="col-status">Estat (Desplegable)</th>
+                <th scope="col" className="col-actions">Accions</th>
               </tr>
             </thead>
             <tbody>
@@ -291,12 +319,22 @@ export default function InventoryScreen() {
                           </div>
                         </div>
                       </td>
+                      <td className="col-actions">
+                        <button
+                          type="button"
+                          className="life-sheet-button"
+                          onClick={() => setSelectedDeviceId(device.id)}
+                          aria-label={`Obre la fitxa de vida del dispositiu ${device.id}`}
+                        >
+                          Fitxa de vida
+                        </button>
+                      </td>
                     </tr>
                   );
                 })
               ) : (
                 <tr>
-                  <td colSpan={3} className="empty-state">
+                  <td colSpan={4} className="empty-state">
                     <p className="empty-title">No s'ha trobat cap dispositiu</p>
                     <p className="empty-description">
                       Cap equip coincideix amb els filtres aplicats.
@@ -326,6 +364,80 @@ export default function InventoryScreen() {
           </span>
         </footer>
       </main>
+
+      {/* Proves d'equips que no són a l'inventari */}
+      {unmatchedTests.length > 0 && (
+        <section
+          className="inventory-card"
+          aria-labelledby="unmatched-tests-heading"
+        >
+          <div className="life-sheet-tests-header">
+            <h2 id="unmatched-tests-heading" className="section-title">
+              Proves d'equips que no són a l'inventari
+            </h2>
+            <span className="system-pill">
+              {unmatchedTests.length}{' '}
+              {unmatchedTests.length === 1 ? 'prova' : 'proves'}
+            </span>
+          </div>
+          <div className="table-responsive">
+            <table className="devices-table tests-table">
+              <thead>
+                <tr>
+                  <th scope="col">ID equip</th>
+                  <th scope="col">Núm. prova</th>
+                  <th scope="col">Temperatura màxima</th>
+                  <th scope="col">Bateria</th>
+                  <th scope="col">Resultat</th>
+                  <th scope="col">Motius</th>
+                </tr>
+              </thead>
+              <tbody>
+                {unmatchedTests.map((entry) => (
+                  <tr
+                    key={`${entry.bench}-${entry.deviceId}-${entry.test}`}
+                    className="device-row"
+                  >
+                    <td>
+                      <span className="device-id">{entry.deviceId}</span>
+                    </td>
+                    <td>
+                      <span className="test-number">#{entry.test}</span>
+                      {entry.bench && (
+                        <span className="test-bench-label">{entry.bench}</span>
+                      )}
+                    </td>
+                    <td>
+                      <span className="metric-inline">
+                        {entry.maxTempC.toFixed(1)} &deg;C
+                      </span>
+                    </td>
+                    <td>
+                      <span className="metric-inline">{entry.batteryPct}%</span>
+                    </td>
+                    <td>
+                      <StatusBadge status={entry.result} />
+                    </td>
+                    <td>
+                      {entry.reasons && entry.reasons.length > 0 ? (
+                        <ul className="reasons-list">
+                          {entry.reasons.map((reason) => (
+                            <li key={reason} className="reason-pill">
+                              {reason}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <span className="no-reasons">Cap motiu</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
 
       {/* Peu de pàgina global */}
       <footer className="app-footer">
